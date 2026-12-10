@@ -516,6 +516,7 @@
             var petal = document.createElement('span');
             petal.className = calm ? 'petal petal--calm' : 'petal';
             petal.style.left = (Math.random() * 100).toFixed(2) + '%';
+            petal.style.setProperty('--petal-y', (Math.random() * 100).toFixed(1) + '%');
             petal.style.width = size.toFixed(1) + 'px';
             petal.style.height = (size * 1.2).toFixed(1) + 'px';
             petal.style.animationDuration = duration.toFixed(2) + 's';
