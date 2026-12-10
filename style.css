@@ -1,12 +1,14 @@
 /* ==========================================================================
    ВАДИМ И ВИКТОРИЯ — СВАДЕБНОЕ ПРИГЛАШЕНИЕ
-   Изменения: обновлены детали, типографика и адаптивность.
-   1. Переменные и база            7. Галерея
-   2. Экран входа                  8. Детали
-   3. Звук и подсказка поворота    9. Таймер
-   4. Слайдер и общие блоки       10. Контакты и финал
-   5. Обложка                     11. Появление и анимации
-   6. История                     12. Адаптивность
+   Изменения: плавная прокрутка вместо «перелистывания» экранов.
+   1. Переменные и база            9. Таймер
+   2. Экран входа                 10. Контакты и финал
+   3. Звук и подсказка поворота   11. Появление и анимации
+   4. Прокрутка и общие блоки     12. Навигация по экранам
+   5. Обложка                     13. Адаптивность
+   6. История                     14. Точная подгонка под телефоны
+   7. Галерея                     15. Уменьшенное движение
+   8. Детали
    ========================================================================== */
 
 /* 1. ПЕРЕМЕННЫЕ И БАЗА
@@ -370,29 +372,57 @@ a {
     .rotate-hint { display: flex; }
 }
 
-/* 4. СЛАЙДЕР И ОБЩИЕ БЛОКИ
+/* 4. ПРОКРУТКА И ОБЩИЕ БЛОКИ
    ========================================================================== */
 .main-content {
-    height: 100%;
-}
-
-.mySwiper {
-    width: 100%;
+    position: relative;
     height: 100vh;
     height: 100dvh;
 }
 
-.swiper-slide {
+/* Нативный контейнер прокрутки: инерция и «резинка» — как в мобильном
+   браузере, а не переключение кадров, как у карусели. */
+.scroller {
+    position: relative;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y pinch-zoom;
+    scrollbar-width: none;
+    scrollbar-color: transparent transparent;
+}
+
+.scroller::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
+/* Мягкое доведение до границ экрана включаем только на устройствах,
+   где основной ввод — палец. На компьютере (в том числе с тачскрином
+   и мышью) прокрутка остаётся свободной и плавной: CSS-снап в Chrome
+   «прилипает» и к программной прокрутке, из-за чего колесо мыши
+   дёргалось бы назад. */
+@media (hover: none) and (pointer: coarse) {
+    .scroller {
+        scroll-snap-type: y proximity;
+    }
+}
+
+.panel {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
+    min-height: 100vh;
+    min-height: 100dvh;
     padding: clamp(54px, 8vh, 84px) clamp(18px, 5vw, 48px);
     background: var(--ivory);
+    scroll-snap-align: start;
 }
 
-.swiper-slide::before {
+.panel::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -402,7 +432,7 @@ a {
     pointer-events: none;
 }
 
-.swiper-slide:nth-child(even) {
+.panel:nth-child(even) {
     background: var(--paper);
 }
 
@@ -488,6 +518,11 @@ a {
     inset: 0;
     width: 100%;
     height: 100%;
+}
+
+/* Лёгкий зум картинки не должен добавлять прокрутке лишние пиксели */
+.cover-media {
+    overflow: hidden;
 }
 
 .cover-media img {
@@ -991,31 +1026,57 @@ a {
     transition-delay: calc(var(--i, 0) * 80ms);
 }
 
-.swiper-slide-active .reveal {
+.panel.in-view .reveal {
     opacity: 1;
     transform: none;
 }
 
-/* 12. ПАГИНАЦИЯ
+/* 12. НАВИГАЦИЯ ПО ЭКРАНАМ
    ========================================================================== */
-.mySwiper .swiper-pagination {
+.page-nav {
+    position: absolute;
+    top: 50%;
     right: clamp(10px, 2vw, 22px);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    transform: translateY(-50%);
 }
 
-.swiper-pagination-bullet {
+.page-nav:empty {
+    display: none;
+}
+
+.page-nav-dot {
+    position: relative;
+    display: block;
     width: 2px;
     height: 18px;
     border-radius: 2px;
     background: var(--gold);
     opacity: 0.32;
-    transition: height 0.3s var(--ease), opacity 0.3s var(--ease), background 0.3s var(--ease);
+    touch-action: manipulation;
+    transition:
+        height 0.35s var(--ease),
+        width 0.35s var(--ease),
+        opacity 0.35s var(--ease),
+        background 0.35s var(--ease);
 }
 
-.swiper-pagination-bullets .swiper-pagination-bullet {
-    margin: 7px 0 !important;
+/* Увеличиваем площадь нажатия, не увеличивая саму полоску */
+.page-nav-dot::after {
+    content: "";
+    position: absolute;
+    inset: -5px -14px;
 }
 
-.swiper-pagination-bullet-active {
+.page-nav-dot:hover {
+    opacity: 0.65;
+}
+
+.page-nav-dot.is-active {
     height: 34px;
     background: var(--gold-deep);
     opacity: 1;
@@ -1051,7 +1112,7 @@ a {
 }
 
 @media (max-width: 640px) {
-    .swiper-slide {
+    .panel {
         padding-left: 18px;
         padding-right: 18px;
         padding-bottom: 74px;
@@ -1106,31 +1167,35 @@ a {
         padding-bottom: 4px;
     }
 
-    /* Пагинация внизу по центру */
-    .swiper-pagination-bullets.swiper-pagination-vertical {
-        top: auto !important;
-        bottom: calc(14px + env(safe-area-inset-bottom)) !important;
-        left: 50% !important;
-        right: auto !important;
-        flex-direction: row !important;
+    /* Навигация внизу по центру */
+    .page-nav {
+        top: auto;
+        right: auto;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        left: 50%;
+        flex-direction: row;
         align-items: center;
-        transform: translateX(-50%) !important;
+        gap: 8px;
+        transform: translateX(-50%);
     }
 
-    .swiper-pagination-bullets .swiper-pagination-bullet {
-        width: 16px !important;
-        height: 2px !important;
-        margin: 0 4px !important;
+    .page-nav-dot {
+        width: 16px;
+        height: 2px;
     }
 
-    .swiper-pagination-bullets .swiper-pagination-bullet-active {
-        width: 30px !important;
-        height: 2px !important;
+    .page-nav-dot.is-active {
+        width: 30px;
+        height: 2px;
+    }
+
+    .page-nav-dot::after {
+        inset: -12px -3px;
     }
 }
 
 @media (max-height: 720px) {
-    .swiper-slide {
+    .panel {
         padding-top: 44px;
         padding-bottom: 54px;
     }
@@ -1400,45 +1465,9 @@ a {
     }
 }
 
-/* 15. ЗАПАСНОЙ РЕЖИМ БЕЗ SWIPER (нет интернета / CDN)
+/* 15. УМЕНЬШЕННОЕ ДВИЖЕНИЕ
    ========================================================================== */
-.no-swiper .main-content {
-    height: 100vh;
-    height: 100dvh;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-.no-swiper .mySwiper,
-.no-swiper .swiper-wrapper {
-    height: auto;
-    overflow: visible;
-}
-
-.no-swiper .swiper-wrapper {
-    display: block;
-}
-
-.no-swiper .swiper-slide {
-    min-height: 100vh;
-    min-height: 100dvh;
-}
-
-.no-swiper .swiper-pagination {
-    display: none;
-}
-
-.no-swiper .reveal {
-    opacity: 1;
-    transform: none;
-}
-
-.no-swiper .sound-toggle {
-    position: fixed;
-}
-
-/* 16. УМЕНЬШЕННОЕ ДВИЖЕНИЕ
-   ========================================================================== */@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {

@@ -20,9 +20,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
 
-    <!-- Swiper -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
-    <link rel="preload" as="image" href="cover.jpg" fetchpriority="high">
+    <link rel="preload" as="image" href="images/cover.jpg" fetchpriority="high">
 
     <link rel="stylesheet" href="style.css">
 </head>
@@ -33,7 +31,7 @@
          ============================================================ -->
     <div class="splash" id="splash">
         <div class="splash-media" aria-hidden="true">
-            <img src="cover.jpg" alt="">
+            <img src="images/cover.jpg" alt="">
         </div>
         <div class="splash-veil" aria-hidden="true"></div>
         <div class="splash-frame" aria-hidden="true"></div>
@@ -52,7 +50,7 @@
     </div>
 
     <!-- Музыка -->
-    <audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+    <audio id="bgMusic" src="audio/music.mp3" loop preload="auto"></audio>
 
     <button class="sound-toggle" id="soundToggle" type="button"
             aria-label="Включить музыку" aria-pressed="false" hidden>
@@ -73,13 +71,13 @@
          ============================================================ -->
     <main class="main-content" id="mainContent" hidden>
 
-        <div class="swiper mySwiper">
-            <div class="swiper-wrapper">
+        <!-- Прокручиваемый контейнер: плавная прокрутка вместо «перелистывания» -->
+        <div class="scroller" id="scroller">
 
                 <!-- ЭКРАН 1: ОБЛОЖКА -->
-                <section class="swiper-slide slide-cover">
+                <section class="panel slide-cover" data-title="Обложка">
                     <div class="cover-media" aria-hidden="true">
-                        <img src="cover.jpg" alt="" fetchpriority="high">
+                        <img src="images/cover.jpg" alt="" fetchpriority="high">
                     </div>
                     <div class="cover-veil" aria-hidden="true"></div>
                     <div class="cover-frame" aria-hidden="true"></div>
@@ -102,7 +100,7 @@
                 </section>
 
                 <!-- ЭКРАН 2: НАША ИСТОРИЯ -->
-                <section class="swiper-slide slide-story">
+                <section class="panel slide-story" data-title="Наша история">
                     <div class="slide-content">
                         <div class="section-head">
                             <p class="eyebrow reveal" style="--i:0">Наша история</p>
@@ -112,7 +110,7 @@
 
                         <div class="story-layout">
                             <figure class="arch-photo reveal" style="--i:3">
-                                <img src="photo1.jpg" alt="Вадим и Виктория" loading="lazy" decoding="async">
+                                <img src="images/photo1.jpg" alt="Вадим и Виктория" loading="lazy" decoding="async">
                             </figure>
 
                             <div class="story-copy">
@@ -135,7 +133,7 @@
                 </section>
 
                 <!-- ЭКРАН 3: ФОТОГАЛЕРЕЯ -->
-                <section class="swiper-slide slide-gallery">
+                <section class="panel slide-gallery" data-title="Галерея">
                     <div class="slide-content">
                         <div class="section-head">
                             <p class="eyebrow reveal" style="--i:0">Галерея</p>
@@ -150,10 +148,10 @@
 
                         <div class="gallery">
                             <figure class="gallery-item reveal" style="--i:4">
-                                <img src="photo2.jpg" alt="Вадим и Виктория" loading="lazy" decoding="async">
+                                <img src="images/photo2.jpg" alt="Вадим и Виктория" loading="lazy" decoding="async">
                             </figure>
                             <figure class="gallery-item reveal" style="--i:5">
-                                <img src="photo3.jpg" alt="Вадим и Виктория" loading="lazy" decoding="async">
+                                <img src="images/photo3.jpg" alt="Вадим и Виктория" loading="lazy" decoding="async">
                             </figure>
                         </div>
 
@@ -165,7 +163,7 @@
                 </section>
 
                 <!-- ЭКРАН 4: ДЕТАЛИ -->
-                <section class="swiper-slide slide-details">
+                <section class="panel slide-details" data-title="Детали">
                     <div class="slide-content">
                         <div class="section-head">
                             <p class="eyebrow reveal" style="--i:0">Детали</p>
@@ -217,7 +215,6 @@
                                 <div>
                                     <span class="detail-label">Место</span>
                                     <p class="detail-value">Банкетный зал «Жемчужина»</p>
-                                    <p class="detail-sub">г.Луховицы ул.Пушкина д.172Б</p>
                                 </div>
                             </div>
                         </div>
@@ -225,7 +222,7 @@
                 </section>
 
                 <!-- ЭКРАН 5: ТАЙМЕР -->
-                <section class="swiper-slide slide-timer">
+                <section class="panel slide-timer" data-title="Обратный отсчёт">
                     <div class="slide-content">
                         <div class="section-head">
                             <p class="eyebrow reveal" style="--i:0">Обратный отсчёт</p>
@@ -261,7 +258,7 @@
                 </section>
 
                 <!-- ЭКРАН 6: ПОДТВЕРЖДЕНИЕ ПРИСУТСТВИЯ -->
-                <section class="swiper-slide slide-rsvp">
+                <section class="panel slide-rsvp" data-title="Подтверждение">
                     <div class="slide-content">
                         <div class="section-head">
                             <p class="eyebrow reveal" style="--i:0">RSVP</p>
@@ -340,12 +337,12 @@
                     </div>
                 </section>
 
-            </div>
-            <div class="swiper-pagination"></div>
         </div>
+
+        <!-- Точки-навигация по экранам (заполняются скриптом) -->
+        <nav class="page-nav" id="pageNav" aria-label="Экраны приглашения"></nav>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

@@ -2,8 +2,9 @@
 //  ВАДИМ И ВИКТОРИЯ — СВАДЕБНОЕ ПРИГЛАШЕНИЕ
 //  1. Музыка
 //  2. Открытие приглашения
-//  3. Вертикальный слайдер
-//  4. Обратный отсчёт до 24 июля 2027, 16:00
+//  3. Плавная прокрутка экранов (мышь, тачпад, тач, клавиатура)
+//  4. Навигация по экранам и анимации появления
+//  5. Обратный отсчёт до 24 июля 2027, 16:00
 // ============================================================
 (function () {
     'use strict';
@@ -12,16 +13,30 @@
         return (root || document).querySelector(selector);
     };
 
+    var toArray = function (list) {
+        return Array.prototype.slice.call(list);
+    };
+
     var splash = $('#splash');
     var enterBtn = $('#enterBtn');
     var mainContent = $('#mainContent');
     var music = $('#bgMusic');
     var soundToggle = $('#soundToggle');
-    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    var swiper = null;
+    var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var reduceMotion = motionQuery.matches;
+
+    var scroller = null;
+    var panels = [];
+    var dots = [];
+    var activeIndex = -1;
     var countdownId = null;
     var opened = false;
+
+    // Браузер не должен сам восстанавливать позицию прокрутки при обновлении
+    if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+    }
 
     // ------------------------------------------------------------
     // 1. МУЗЫКА
@@ -69,7 +84,7 @@
         soundToggle.hidden = false;
         document.body.classList.add('is-open');
 
-        initSwiper();
+        initScroller();
         startCountdown();
 
         splash.classList.add('is-hidden');
@@ -81,60 +96,276 @@
     enterBtn.addEventListener('click', openInvitation);
 
     // ------------------------------------------------------------
-    // 3. ВЕРТИКАЛЬНЫЙ СЛАЙДЕР
+    // 3. ПЛАВНАЯ ПРОКРУТКА
+    //    Тач и трекпад на мобильных работают нативно (с инерцией),
+    //    а для колеса мыши прокрутка сглаживается через rAF,
+    //    чтобы экраны не «перещёлкивались».
     // ------------------------------------------------------------
-    function initSwiper() {
-        if (swiper) return;
+    var wheelTarget = 0;
+    var wheelFrame = 0;
+    var wheelLastTime = 0;
+    var snapMode = false;
 
-        // Если Swiper не загрузился (нет интернета), оставляем
-        // сайт работоспособным: обычная вертикальная прокрутка.
-        if (typeof Swiper === 'undefined') {
-            document.body.classList.add('no-swiper');
+    function detectSnap() {
+        if (!scroller) return;
+        var value = window.getComputedStyle(scroller).scrollSnapType || 'none';
+        snapMode = value.indexOf('none') === -1;
+    }
+
+    function maxScroll() {
+        if (!scroller) return 0;
+        return Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    }
+
+    function panelTop(panel) {
+        return panel.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    }
+
+    function currentTop() {
+        return scroller ? scroller.scrollTop : 0;
+    }
+
+    function stopSmoothScroll() {
+        if (wheelFrame) {
+            window.cancelAnimationFrame(wheelFrame);
+        }
+        wheelFrame = 0;
+        wheelLastTime = 0;
+    }
+
+    function scrollToTop(top, smooth) {
+        if (!scroller) return;
+
+        var limit = maxScroll();
+        top = Math.max(0, Math.min(limit, Math.round(top)));
+
+        if (smooth && !reduceMotion && typeof scroller.scrollTo === 'function') {
+            stopSmoothScroll();
+            scroller.scrollTo({ top: top, behavior: 'smooth' });
+        } else {
+            scroller.scrollTop = top;
+        }
+
+        // Синхронизируем цель, чтобы следующее колесо не «дёрнуло» позицию
+        wheelTarget = top;
+    }
+
+    function stepSmoothScroll(now) {
+        var elapsed = wheelLastTime ? Math.min(now - wheelLastTime, 64) : 16.7;
+        wheelLastTime = now;
+
+        // Доля пути за кадр: не зависит от частоты обновления экрана
+        var ease = 1 - Math.pow(1 - 0.17, elapsed / 16.7);
+        var gap = wheelTarget - scroller.scrollTop;
+
+        if (Math.abs(gap) < 0.5) {
+            scroller.scrollTop = wheelTarget;
+            wheelFrame = 0;
+            wheelLastTime = 0;
             return;
         }
 
-        try {
-            swiper = new Swiper('.mySwiper', {
-                direction: 'vertical',
-                slidesPerView: 1,
-                spaceBetween: 0,
-                speed: reduceMotion ? 0 : 850,
-                resistanceRatio: 0.7,
-                grabCursor: true,
-                mousewheel: {
-                    forceToAxis: true,
-                    sensitivity: 1,
-                    thresholdDelta: 12
-                },
-                keyboard: {
-                    enabled: true,
-                    onlyInViewport: true
-                },
-                pagination: {
-                    el: '.swiper-pagination',
-                    clickable: true
-                },
-                a11y: {
-                    enabled: true,
-                    paginationBulletMessage: 'Слайд {{index}}'
-                }
-            });
-        } catch (error) {
-            // Резервный вариант: обычная прокрутка страницы
-            document.body.classList.add('no-swiper');
-            return;
+        scroller.scrollTop += gap * ease;
+        wheelFrame = window.requestAnimationFrame(stepSmoothScroll);
+    }
+
+    function onWheel(event) {
+        if (!scroller || mainContent.hidden) return;
+        if (reduceMotion || event.ctrlKey) return;
+        // В режиме CSS-снапа прокрутку отдаём браузеру: в Chrome снап
+        // применяется и к программным изменениям scrollTop, поэтому
+        // покадровая анимация «отскакивала» бы назад.
+        if (snapMode) return;
+        // Горизонтальные жесты трекпада не перехватываем
+        if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+
+        var delta = event.deltaY;
+        if (event.deltaMode === 1) {
+            delta *= 16; // строки
+        } else if (event.deltaMode === 2) {
+            delta *= scroller.clientHeight; // страницы
+        }
+        if (!delta) return;
+
+        event.preventDefault();
+
+        if (!wheelFrame) {
+            wheelTarget = scroller.scrollTop;
         }
 
-        var scrollButtons = document.querySelectorAll('[data-scroll-next]');
-        for (var i = 0; i < scrollButtons.length; i++) {
-            scrollButtons[i].addEventListener('click', function () {
-                swiper.slideNext();
-            });
+        wheelTarget = Math.max(0, Math.min(maxScroll(), wheelTarget + delta));
+
+        if (!wheelFrame) {
+            wheelLastTime = 0;
+            wheelFrame = window.requestAnimationFrame(stepSmoothScroll);
         }
     }
 
+    function bindWheel() {
+        // Слушаем на window: колесо работает и над точками навигации,
+        // и над кнопкой звука, а не только строго над контентом.
+        window.addEventListener('wheel', onWheel, { passive: false });
+        // Пользователь взял управление пальцем — отдаём прокрутку системе
+        scroller.addEventListener('touchstart', stopSmoothScroll, { passive: true });
+        scroller.addEventListener('pointerdown', stopSmoothScroll, { passive: true });
+    }
+
+    function bindKeyboard() {
+        window.addEventListener('keydown', function (event) {
+            if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+            if (!scroller || mainContent.hidden) return;
+
+            var target = event.target;
+            if (target && target.closest && target.closest('input, textarea, select, button, a')) return;
+
+            var step = scroller.clientHeight * 0.9;
+            var handled = true;
+
+            switch (event.key) {
+                case 'ArrowDown':
+                case 'PageDown':
+                    scrollToTop(currentTop() + step, true);
+                    break;
+                case 'ArrowUp':
+                case 'PageUp':
+                    scrollToTop(currentTop() - step, true);
+                    break;
+                case ' ':
+                    scrollToTop(currentTop() + (event.shiftKey ? -step : step), true);
+                    break;
+                case 'Home':
+                    scrollToTop(0, true);
+                    break;
+                case 'End':
+                    scrollToTop(maxScroll(), true);
+                    break;
+                default:
+                    handled = false;
+            }
+
+            if (handled) event.preventDefault();
+        });
+    }
+
     // ------------------------------------------------------------
-    // 4. ОБРАТНЫЙ ОТСЧЁТ
+    // 4. НАВИГАЦИЯ ПО ЭКРАНАМ И АНИМАЦИИ
+    // ------------------------------------------------------------
+    function setActive(index) {
+        if (index === activeIndex) return;
+        activeIndex = index;
+
+        dots.forEach(function (dot, dotIndex) {
+            var isActive = dotIndex === index;
+            dot.classList.toggle('is-active', isActive);
+            if (isActive) {
+                dot.setAttribute('aria-current', 'true');
+            } else {
+                dot.removeAttribute('aria-current');
+            }
+        });
+    }
+
+    function buildNav() {
+        var nav = $('#pageNav');
+        if (!nav) return;
+
+        panels.forEach(function (panel, index) {
+            var dot = document.createElement('button');
+            var slideNumber = index + 1;
+
+            dot.type = 'button';
+            dot.className = 'page-nav-dot';
+            dot.setAttribute('aria-label', panel.getAttribute('data-title') || ('Экран ' + slideNumber));
+
+            dot.addEventListener('click', function () {
+                scrollToTop(panelTop(panel), true);
+            });
+
+            nav.appendChild(dot);
+            dots.push(dot);
+        });
+
+        setActive(0);
+    }
+
+    function bindScrollNext() {
+        toArray(document.querySelectorAll('[data-scroll-next]')).forEach(function (button) {
+            button.addEventListener('click', function () {
+                var index = panels.indexOf(button.closest('.panel'));
+                var next = panels[Math.min(panels.length - 1, index + 1)] || panels[1];
+                if (next) scrollToTop(panelTop(next), true);
+            });
+        });
+    }
+
+    function bindObservers() {
+        if (!('IntersectionObserver' in window)) {
+            panels.forEach(function (panel) { panel.classList.add('in-view'); });
+            return;
+        }
+
+        // Активная точка: экран, который сейчас в центре внимания
+        var activeObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                var index = panels.indexOf(entry.target);
+                if (index > -1) setActive(index);
+            });
+        }, {
+            root: scroller,
+            threshold: 0,
+            rootMargin: '-45% 0px -45% 0px'
+        });
+
+        panels.forEach(function (panel) {
+            activeObserver.observe(panel);
+        });
+
+        // Появление контента начинаем, когда экран входа уже растворяется,
+        // чтобы анимация не проиграла «под шторкой».
+        window.setTimeout(function () {
+            if (!('IntersectionObserver' in window)) return;
+
+            var revealObserver = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add('in-view');
+                    revealObserver.unobserve(entry.target);
+                });
+            }, {
+                root: scroller,
+                threshold: 0,
+                rootMargin: '0px 0px -12% 0px'
+            });
+
+            panels.forEach(function (panel) {
+                revealObserver.observe(panel);
+            });
+        }, reduceMotion ? 0 : 650);
+    }
+
+    function initScroller() {
+        scroller = $('#scroller');
+        if (!scroller) return;
+
+        panels = toArray(scroller.querySelectorAll('.panel'));
+
+        buildNav();
+        bindWheel();
+        bindKeyboard();
+        bindScrollNext();
+        bindObservers();
+
+        detectSnap();
+        window.addEventListener('resize', detectSnap);
+        window.addEventListener('orientationchange', detectSnap);
+
+        scroller.scrollTop = 0;
+        wheelTarget = 0;
+    }
+
+    // ------------------------------------------------------------
+    // 5. ОБРАТНЫЙ ОТСЧЁТ
     //    Дата свадьбы: 24 июля 2027, 16:00 (местное время)
     // ------------------------------------------------------------
     function startCountdown() {
