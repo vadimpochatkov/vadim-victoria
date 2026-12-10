@@ -8,7 +8,7 @@
    5. Обложка                     13. Адаптивность
    6. История                     14. Точная подгонка под телефоны
    7. Галерея                     15. Лепестки на обложке
-   8. Детали                      16. Уменьшенное движение
+   8. Детали
    ========================================================================== */
 
 /* 1. ПЕРЕМЕННЫЕ И БАЗА
@@ -256,6 +256,20 @@ a {
     font-size: 12px;
     line-height: 1.6;
     color: var(--white);
+}
+
+.splash-noscript p + p {
+    margin-top: 10px;
+}
+
+.splash-noscript strong {
+    font-weight: 600;
+    color: var(--gold-soft);
+}
+
+.splash-noscript a {
+    color: var(--gold-soft);
+    text-decoration: underline;
 }
 
 /* Появление экрана входа */
@@ -1596,30 +1610,3 @@ a {
     to   { transform: translateX(7px) rotate(10deg); }
 }
 
-/* 16. УМЕНЬШЕННОЕ ДВИЖЕНИЕ
-   ========================================================================== */
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.001ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.001ms !important;
-    }
-
-    /* Лепестки остаются на месте: падают очень медленно и без покачивания,
-       чтобы телефон с включённым «уменьшением движения» их всё равно показал */
-    .petal--calm {
-        animation-duration: var(--fall-duration, 36s) !important;
-        animation-iteration-count: infinite !important;
-    }
-
-    .petal--calm svg {
-        animation: none !important;
-    }
-
-    .reveal {
-        opacity: 1 !important;
-        transform: none !important;
-    }
-}

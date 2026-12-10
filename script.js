@@ -24,9 +24,6 @@
     var music = $('#bgMusic');
     var soundToggle = $('#soundToggle');
 
-    var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var reduceMotion = motionQuery.matches;
-
     var scroller = null;
     var panels = [];
     var dots = [];
@@ -215,7 +212,7 @@
         var limit = maxScroll();
         top = Math.max(0, Math.min(limit, Math.round(top)));
 
-        if (smooth && !reduceMotion && typeof scroller.scrollTo === 'function') {
+        if (smooth && typeof scroller.scrollTo === 'function') {
             stopSmoothScroll();
             scroller.scrollTo({ top: top, behavior: 'smooth' });
         } else {
@@ -247,7 +244,7 @@
 
     function onWheel(event) {
         if (!scroller || mainContent.hidden) return;
-        if (reduceMotion || event.ctrlKey) return;
+        if (event.ctrlKey) return;
         // В режиме CSS-снапа прокрутку отдаём браузеру: в Chrome снап
         // применяется и к программным изменениям scrollTop, поэтому
         // покадровая анимация «отскакивала» бы назад.
@@ -417,7 +414,7 @@
             panels.forEach(function (panel) {
                 revealObserver.observe(panel);
             });
-        }, reduceMotion ? 0 : 650);
+        }, 650);
     }
 
     function initScroller() {
@@ -500,27 +497,27 @@
         return Math.max(min, Math.min(max, Math.round(window.innerWidth / 60)));
     }
 
-    // calm = true — у гостя включено «уменьшение движения»: лепестки остаются,
-    // но падают очень медленно, без покачивания и почти прозрачные
-    function createPetals(container, count, calm) {
+    // Лепестки выглядят одинаково у всех гостей: системная настройка
+    // «уменьшить движение» (в том числе её включает экономия заряда)
+    // их больше не отключает и не замедляет
+    function createPetals(container, count) {
         if (!container || !count) return;
 
         var fragment = document.createDocumentFragment();
 
         for (var i = 0; i < count; i++) {
             var size = 9 + Math.random() * 13;
-            var duration = calm ? 32 + Math.random() * 16 : 11 + Math.random() * 9;
+            var duration = 11 + Math.random() * 9;
             var sway = 2.6 + Math.random() * 2.4;
-            var opacity = calm ? 0.22 + Math.random() * 0.2 : 0.3 + Math.random() * 0.45;
+            var opacity = 0.3 + Math.random() * 0.45;
 
             var petal = document.createElement('span');
-            petal.className = calm ? 'petal petal--calm' : 'petal';
+            petal.className = 'petal';
             petal.style.left = (Math.random() * 100).toFixed(2) + '%';
             petal.style.setProperty('--petal-y', (Math.random() * 100).toFixed(1) + '%');
             petal.style.width = size.toFixed(1) + 'px';
             petal.style.height = (size * 1.2).toFixed(1) + 'px';
             petal.style.animationDuration = duration.toFixed(2) + 's';
-            petal.style.setProperty('--fall-duration', duration.toFixed(2) + 's');
             petal.style.animationDelay = (-Math.random() * duration).toFixed(2) + 's';
             petal.style.setProperty('--drift', (-70 + Math.random() * 140).toFixed(0) + 'px');
             petal.style.setProperty('--spin', (120 + Math.random() * 300).toFixed(0) + 'deg');
@@ -546,7 +543,7 @@
 
     // Лепестки на экране входа — видны сразу, ещё до нажатия кнопки
     function initSplashPetals() {
-        createPetals($('#splashPetals'), petalCount(14, 24), reduceMotion);
+        createPetals($('#splashPetals'), petalCount(14, 24));
     }
 
     // Лепестки на самой обложке — продолжают падать после открытия
@@ -554,7 +551,7 @@
         var container = $('#coverPetals');
         if (!container) return;
 
-        createPetals(container, petalCount(10, 18), reduceMotion);
+        createPetals(container, petalCount(10, 18));
 
         if (!('IntersectionObserver' in window)) return;
 
