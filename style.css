@@ -7,8 +7,8 @@
    4. Прокрутка и общие блоки     12. Навигация по экранам
    5. Обложка                     13. Адаптивность
    6. История                     14. Точная подгонка под телефоны
-   7. Галерея                     15. Уменьшенное движение
-   8. Детали
+   7. Галерея                     15. Лепестки на обложке
+   8. Детали                      16. Уменьшенное движение
    ========================================================================== */
 
 /* 1. ПЕРЕМЕННЫЕ И БАЗА
@@ -1542,7 +1542,65 @@ a {
     }
 }
 
-/* 15. УМЕНЬШЕННОЕ ДВИЖЕНИЕ
+/* 15. ЛЕПЕСТКИ НА ОБЛОЖКЕ
+   ========================================================================== */
+.petals {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.petals.is-paused .petal,
+.petals.is-paused .petal svg {
+    animation-play-state: paused;
+}
+
+.petal {
+    position: absolute;
+    top: -10vh;
+    display: block;
+    opacity: 0;
+    will-change: transform, opacity;
+    animation-name: petalFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+.petal svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    animation-name: petalSway;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+}
+
+@keyframes petalFall {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+        opacity: 0;
+    }
+    7% {
+        opacity: var(--petal-opacity, 0.6);
+    }
+    90% {
+        opacity: var(--petal-opacity, 0.6);
+    }
+    100% {
+        transform: translate3d(var(--drift, 40px), 125vh, 0) rotate(var(--spin, 220deg));
+        opacity: 0;
+    }
+}
+
+@keyframes petalSway {
+    from { transform: translateX(-7px) rotate(-10deg); }
+    to   { transform: translateX(7px) rotate(10deg); }
+}
+
+/* 16. УМЕНЬШЕННОЕ ДВИЖЕНИЕ
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
     *,
@@ -1551,6 +1609,10 @@ a {
         animation-duration: 0.001ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.001ms !important;
+    }
+
+    .petals {
+        display: none;
     }
 
     .reveal {

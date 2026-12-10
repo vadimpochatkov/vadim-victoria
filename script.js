@@ -5,6 +5,7 @@
 //  3. Плавная прокрутка экранов (мышь, тачпад, тач, клавиатура)
 //  4. Навигация по экранам и анимации появления
 //  5. Обратный отсчёт до 24 июля 2027, 16:00
+//  6. Лепестки на обложке
 // ============================================================
 (function () {
     'use strict';
@@ -40,26 +41,13 @@
 
     // ------------------------------------------------------------
     // 1. МУЗЫКА
-    //    Плавное появление звука, запоминание выбора гостя
-    //    и пауза, когда вкладка уходит в фон.
+    //    Музыка включается сразу после нажатия «Открыть приглашение»,
+    //    плавно набирает громкость и ставится на паузу, когда вкладка
+    //    уходит в фон.
     // ------------------------------------------------------------
     var MUSIC_VOLUME = 0.55;
+    var MUSIC_START_VOLUME = 0.25;
     var fadeTimer = 0;
-    var soundOffByUser = false;
-
-    try {
-        soundOffByUser = window.localStorage.getItem('wedding-sound') === 'off';
-    } catch (error) {
-        soundOffByUser = false;
-    }
-
-    function rememberSound(isOff) {
-        try {
-            window.localStorage.setItem('wedding-sound', isOff ? 'off' : 'on');
-        } catch (error) {
-            /* приватный режим — просто не запоминаем */
-        }
-    }
 
     function paintSoundUI(isPlaying) {
         soundToggle.classList.toggle('is-playing', isPlaying);
@@ -77,12 +65,37 @@
                 fadeTimer = 0;
                 return;
             }
-            music.volume = Math.max(0, Math.min(1, music.volume + gap * 0.16));
-        }, 50);
+            music.volume = Math.max(0, Math.min(1, music.volume + gap * 0.22));
+        }, 40);
+    }
+
+    // Если браузер всё-таки заблокировал автозапуск — включаем
+    // при первом же касании или нажатии клавиши
+    var retryArmed = false;
+
+    function retryMusicOnGesture() {
+        if (retryArmed) return;
+        retryArmed = true;
+
+        var retry = function () {
+            retryArmed = false;
+            document.removeEventListener('pointerdown', retry, true);
+            document.removeEventListener('touchstart', retry, true);
+            document.removeEventListener('keydown', retry, true);
+            if (music.paused) {
+                playMusic();
+            }
+        };
+
+        document.addEventListener('pointerdown', retry, true);
+        document.addEventListener('touchstart', retry, true);
+        document.addEventListener('keydown', retry, true);
     }
 
     function playMusic() {
-        music.volume = 0;
+        // Начинаем не с нуля, чтобы звук был слышен сразу, и плавно
+        // поднимаем до рабочей громкости
+        music.volume = MUSIC_START_VOLUME;
 
         var attempt = music.play();
 
@@ -94,6 +107,7 @@
                 })
                 .catch(function () {
                     paintSoundUI(false);
+                    retryMusicOnGesture();
                 });
         } else {
             paintSoundUI(true);
@@ -103,12 +117,10 @@
 
     function toggleMusic() {
         if (music.paused) {
-            soundOffByUser = false;
-            rememberSound(false);
             playMusic();
         } else {
-            soundOffByUser = true;
-            rememberSound(true);
+            window.clearInterval(fadeTimer);
+            fadeTimer = 0;
             music.pause();
             paintSoundUI(false);
         }
@@ -140,9 +152,10 @@
         if (opened) return;
         opened = true;
 
-        if (!soundOffByUser) {
-            playMusic();
-        }
+        // Клик по кнопке — это действие пользователя, поэтому браузер
+        // разрешает запуск звука именно здесь
+        playMusic();
+
         mainContent.hidden = false;
         soundToggle.hidden = false;
         document.body.classList.add('is-open');
@@ -418,6 +431,7 @@
         bindKeyboard();
         bindScrollNext();
         bindObservers();
+        initCoverPetals();
 
         detectSnap();
         window.addEventListener('resize', detectSnap);
@@ -429,7 +443,7 @@
 
     // ------------------------------------------------------------
     // 5. ОБРАТНЫЙ ОТСЧЁТ
-    //    Дата свадьбы: 24 июля 2027, 16:00 (местное время)
+    //    Дата свадьбы: 24 июля 2027, 16:00 по Москве
     // ------------------------------------------------------------
     function startCountdown() {
         if (countdownId) return;
@@ -473,4 +487,93 @@
         tick();
         countdownId = window.setInterval(tick, 1000);
     }
+
+    // ------------------------------------------------------------
+    // 6. ЛЕПЕСТКИ НА ОБЛОЖКЕ
+    //    Лёгкие SVG-лепестки падают поверх обложки: анимируются
+    //    только transform и opacity, поэтому дешево для телефона.
+    // ------------------------------------------------------------
+    var PETAL_PATH = 'M12 2.2c4.2 4.3 7 8.3 7 12a7 7 0 0 1-14 0c0-3.7 2.8-7.7 7-12Z';
+    var PETAL_COLORS = ['#FFFDF9', '#F7EBD6', '#EBD9B4', '#F2E2C4'];
+
+    function petalsAllowed() {
+        if (reduceMotion) return false;
+
+        var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (connection && connection.saveData) return false;
+
+        return true;
+    }
+
+    function petalCount(min, max) {
+        return Math.max(min, Math.min(max, Math.round(window.innerWidth / 60)));
+    }
+
+    function createPetals(container, count) {
+        if (!container || !count) return;
+
+        var fragment = document.createDocumentFragment();
+
+        for (var i = 0; i < count; i++) {
+            var size = 9 + Math.random() * 13;
+            var duration = 11 + Math.random() * 9;
+            var sway = 2.6 + Math.random() * 2.4;
+
+            var petal = document.createElement('span');
+            petal.className = 'petal';
+            petal.style.left = (Math.random() * 100).toFixed(2) + '%';
+            petal.style.width = size.toFixed(1) + 'px';
+            petal.style.height = (size * 1.2).toFixed(1) + 'px';
+            petal.style.animationDuration = duration.toFixed(2) + 's';
+            petal.style.animationDelay = (-Math.random() * duration).toFixed(2) + 's';
+            petal.style.setProperty('--drift', (-70 + Math.random() * 140).toFixed(0) + 'px');
+            petal.style.setProperty('--spin', (120 + Math.random() * 300).toFixed(0) + 'deg');
+            petal.style.setProperty('--petal-opacity', (0.3 + Math.random() * 0.45).toFixed(2));
+
+            var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('aria-hidden', 'true');
+            svg.style.animationDuration = sway.toFixed(2) + 's';
+            svg.style.animationDelay = (-Math.random() * sway).toFixed(2) + 's';
+
+            var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', PETAL_PATH);
+            path.setAttribute('fill', PETAL_COLORS[i % PETAL_COLORS.length]);
+
+            svg.appendChild(path);
+            petal.appendChild(svg);
+            fragment.appendChild(petal);
+        }
+
+        container.appendChild(fragment);
+    }
+
+    // Лепестки на экране входа — видны сразу, ещё до нажатия кнопки
+    function initSplashPetals() {
+        if (!petalsAllowed()) return;
+        createPetals($('#splashPetals'), petalCount(12, 22));
+    }
+
+    // Лепестки на самой обложке — продолжают падать после открытия
+    function initCoverPetals() {
+        if (!petalsAllowed()) return;
+
+        var container = $('#coverPetals');
+        if (!container) return;
+
+        createPetals(container, petalCount(8, 16));
+
+        if (!('IntersectionObserver' in window)) return;
+
+        // Обложка ушла из вида — останавливаем анимацию, чтобы не жечь батарею
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                container.classList.toggle('is-paused', !entry.isIntersecting);
+            });
+        }, { root: scroller, threshold: 0 });
+
+        observer.observe(container);
+    }
+
+    initSplashPetals();
 })();
