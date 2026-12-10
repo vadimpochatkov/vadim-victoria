@@ -40,29 +40,75 @@
 
     // ------------------------------------------------------------
     // 1. МУЗЫКА
+    //    Плавное появление звука, запоминание выбора гостя
+    //    и пауза, когда вкладка уходит в фон.
     // ------------------------------------------------------------
+    var MUSIC_VOLUME = 0.55;
+    var fadeTimer = 0;
+    var soundOffByUser = false;
+
+    try {
+        soundOffByUser = window.localStorage.getItem('wedding-sound') === 'off';
+    } catch (error) {
+        soundOffByUser = false;
+    }
+
+    function rememberSound(isOff) {
+        try {
+            window.localStorage.setItem('wedding-sound', isOff ? 'off' : 'on');
+        } catch (error) {
+            /* приватный режим — просто не запоминаем */
+        }
+    }
+
     function paintSoundUI(isPlaying) {
         soundToggle.classList.toggle('is-playing', isPlaying);
         soundToggle.setAttribute('aria-pressed', String(isPlaying));
         soundToggle.setAttribute('aria-label', isPlaying ? 'Выключить музыку' : 'Включить музыку');
     }
 
+    function fadeTo(target) {
+        window.clearInterval(fadeTimer);
+        fadeTimer = window.setInterval(function () {
+            var gap = target - music.volume;
+            if (Math.abs(gap) < 0.02) {
+                music.volume = target;
+                window.clearInterval(fadeTimer);
+                fadeTimer = 0;
+                return;
+            }
+            music.volume = Math.max(0, Math.min(1, music.volume + gap * 0.16));
+        }, 50);
+    }
+
     function playMusic() {
+        music.volume = 0;
+
         var attempt = music.play();
 
         if (attempt && typeof attempt.then === 'function') {
             attempt
-                .then(function () { paintSoundUI(true); })
-                .catch(function () { paintSoundUI(false); });
+                .then(function () {
+                    paintSoundUI(true);
+                    fadeTo(MUSIC_VOLUME);
+                })
+                .catch(function () {
+                    paintSoundUI(false);
+                });
         } else {
             paintSoundUI(true);
+            fadeTo(MUSIC_VOLUME);
         }
     }
 
     function toggleMusic() {
         if (music.paused) {
+            soundOffByUser = false;
+            rememberSound(false);
             playMusic();
         } else {
+            soundOffByUser = true;
+            rememberSound(true);
             music.pause();
             paintSoundUI(false);
         }
@@ -72,6 +118,21 @@
     music.addEventListener('pause', function () { paintSoundUI(false); });
     soundToggle.addEventListener('click', toggleMusic);
 
+    // Вкладка ушла в фон — не мешаем и бережём батарею
+    var resumeAfterTab = false;
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+            resumeAfterTab = !music.paused;
+            if (resumeAfterTab) music.pause();
+            return;
+        }
+
+        if (resumeAfterTab) {
+            resumeAfterTab = false;
+            playMusic();
+        }
+    });
+
     // ------------------------------------------------------------
     // 2. ОТКРЫТИЕ ПРИГЛАШЕНИЯ
     // ------------------------------------------------------------
@@ -79,7 +140,9 @@
         if (opened) return;
         opened = true;
 
-        playMusic();
+        if (!soundOffByUser) {
+            playMusic();
+        }
         mainContent.hidden = false;
         soundToggle.hidden = false;
         document.body.classList.add('is-open');
@@ -371,7 +434,12 @@
     function startCountdown() {
         if (countdownId) return;
 
-        var target = new Date(2027, 6, 24, 16, 0, 0).getTime();
+        // 24 июля 2027, 16:00 по Москве (UTC+3) — одинаково для гостей
+        // из любого часового пояса
+        var target = Date.parse('2027-07-24T16:00:00+03:00');
+        if (isNaN(target)) {
+            target = new Date(2027, 6, 24, 16, 0, 0).getTime();
+        }
         var box = $('#countdown');
         if (!box) return;
 

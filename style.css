@@ -805,6 +805,43 @@ a {
     color: var(--body);
 }
 
+/* Кнопка «Добавить в календарь» */
+.calendar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: clamp(18px, 3vh, 26px) auto 0;
+    padding: 12px 24px;
+    border: 1px solid rgba(197, 160, 89, 0.55);
+    border-radius: 999px;
+    background: rgba(255, 253, 249, 0.75);
+    color: var(--emerald-deep);
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    box-shadow: 0 16px 34px -30px rgba(11, 51, 37, 0.6);
+    transition:
+        transform 0.3s var(--ease),
+        border-color 0.3s var(--ease),
+        background 0.3s var(--ease),
+        box-shadow 0.3s var(--ease);
+}
+
+.calendar-btn svg {
+    width: 16px;
+    height: 16px;
+    color: var(--gold-deep);
+}
+
+.calendar-btn:hover {
+    border-color: var(--gold);
+    background: var(--white);
+    box-shadow: 0 22px 40px -30px rgba(11, 51, 37, 0.5);
+}
+
 /* 9. ТАЙМЕР
    ========================================================================== */
 .countdown {
