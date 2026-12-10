@@ -1611,8 +1611,15 @@ a {
         transition-duration: 0.001ms !important;
     }
 
-    .petals {
-        display: none;
+    /* Лепестки остаются на месте: падают очень медленно и без покачивания,
+       чтобы телефон с включённым «уменьшением движения» их всё равно показал */
+    .petal--calm {
+        animation-duration: var(--fall-duration, 36s) !important;
+        animation-iteration-count: infinite !important;
+    }
+
+    .petal--calm svg {
+        animation: none !important;
     }
 
     .reveal {

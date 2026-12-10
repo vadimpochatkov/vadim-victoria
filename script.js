@@ -496,39 +496,34 @@
     var PETAL_PATH = 'M12 2.2c4.2 4.3 7 8.3 7 12a7 7 0 0 1-14 0c0-3.7 2.8-7.7 7-12Z';
     var PETAL_COLORS = ['#FFFDF9', '#F7EBD6', '#EBD9B4', '#F2E2C4'];
 
-    function petalsAllowed() {
-        if (reduceMotion) return false;
-
-        var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        if (connection && connection.saveData) return false;
-
-        return true;
-    }
-
     function petalCount(min, max) {
         return Math.max(min, Math.min(max, Math.round(window.innerWidth / 60)));
     }
 
-    function createPetals(container, count) {
+    // calm = true — у гостя включено «уменьшение движения»: лепестки остаются,
+    // но падают очень медленно, без покачивания и почти прозрачные
+    function createPetals(container, count, calm) {
         if (!container || !count) return;
 
         var fragment = document.createDocumentFragment();
 
         for (var i = 0; i < count; i++) {
             var size = 9 + Math.random() * 13;
-            var duration = 11 + Math.random() * 9;
+            var duration = calm ? 32 + Math.random() * 16 : 11 + Math.random() * 9;
             var sway = 2.6 + Math.random() * 2.4;
+            var opacity = calm ? 0.22 + Math.random() * 0.2 : 0.3 + Math.random() * 0.45;
 
             var petal = document.createElement('span');
-            petal.className = 'petal';
+            petal.className = calm ? 'petal petal--calm' : 'petal';
             petal.style.left = (Math.random() * 100).toFixed(2) + '%';
             petal.style.width = size.toFixed(1) + 'px';
             petal.style.height = (size * 1.2).toFixed(1) + 'px';
             petal.style.animationDuration = duration.toFixed(2) + 's';
+            petal.style.setProperty('--fall-duration', duration.toFixed(2) + 's');
             petal.style.animationDelay = (-Math.random() * duration).toFixed(2) + 's';
             petal.style.setProperty('--drift', (-70 + Math.random() * 140).toFixed(0) + 'px');
             petal.style.setProperty('--spin', (120 + Math.random() * 300).toFixed(0) + 'deg');
-            petal.style.setProperty('--petal-opacity', (0.3 + Math.random() * 0.45).toFixed(2));
+            petal.style.setProperty('--petal-opacity', opacity.toFixed(2));
 
             var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.setAttribute('viewBox', '0 0 24 24');
@@ -550,18 +545,15 @@
 
     // Лепестки на экране входа — видны сразу, ещё до нажатия кнопки
     function initSplashPetals() {
-        if (!petalsAllowed()) return;
-        createPetals($('#splashPetals'), petalCount(12, 22));
+        createPetals($('#splashPetals'), petalCount(14, 24), reduceMotion);
     }
 
     // Лепестки на самой обложке — продолжают падать после открытия
     function initCoverPetals() {
-        if (!petalsAllowed()) return;
-
         var container = $('#coverPetals');
         if (!container) return;
 
-        createPetals(container, petalCount(8, 16));
+        createPetals(container, petalCount(10, 18), reduceMotion);
 
         if (!('IntersectionObserver' in window)) return;
 
