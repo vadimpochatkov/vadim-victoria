@@ -805,38 +805,78 @@ a {
     color: var(--body);
 }
 
-/* Кнопка «Добавить в календарь» */
-.calendar-btn {
-    display: inline-flex;
+/* Кнопки действий: карта и календарь */
+.action-row {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 10px;
     margin: clamp(18px, 3vh, 26px) auto 0;
-    padding: 12px 24px;
-    border: 1px solid rgba(197, 160, 89, 0.55);
+}
+
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 22px;
     border-radius: 999px;
-    background: rgba(255, 253, 249, 0.75);
-    color: var(--emerald-deep);
     font-family: var(--font-sans);
     font-size: 10px;
     font-weight: 500;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     text-decoration: none;
-    box-shadow: 0 16px 34px -30px rgba(11, 51, 37, 0.6);
     transition:
         transform 0.3s var(--ease),
         border-color 0.3s var(--ease),
         background 0.3s var(--ease),
-        box-shadow 0.3s var(--ease);
+        box-shadow 0.3s var(--ease),
+        filter 0.3s var(--ease);
 }
 
-.calendar-btn svg {
-    width: 16px;
-    height: 16px;
+.action-btn svg {
+    flex: 0 0 15px;
+    width: 15px;
+    height: 15px;
+}
+
+.action-btn:hover {
+    transform: translateY(-2px);
+}
+
+.action-btn:active {
+    transform: translateY(0);
+}
+
+.action-btn--primary {
+    border: 1px solid rgba(197, 160, 89, 0.9);
+    background: linear-gradient(135deg, #EAD9AE 0%, #C9A45C 55%, #B98F45 100%);
+    color: var(--emerald-deep);
+    box-shadow:
+        0 16px 34px -22px rgba(201, 164, 92, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.action-btn--primary:hover {
+    filter: brightness(1.04);
+    box-shadow:
+        0 22px 40px -22px rgba(201, 164, 92, 0.95),
+        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.action-btn--ghost {
+    border: 1px solid rgba(197, 160, 89, 0.55);
+    background: rgba(255, 253, 249, 0.75);
+    color: var(--emerald-deep);
+    box-shadow: 0 16px 34px -30px rgba(11, 51, 37, 0.6);
+}
+
+.action-btn--ghost svg {
     color: var(--gold-deep);
 }
 
-.calendar-btn:hover {
+.action-btn--ghost:hover {
     border-color: var(--gold);
     background: var(--white);
     box-shadow: 0 22px 40px -30px rgba(11, 51, 37, 0.5);
